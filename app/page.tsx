@@ -60,7 +60,7 @@ export default async function Home() {
             <div>
               <h2 className="text-xl font-semibold tracking-tight">Shop</h2>
               <p className="mt-2 text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
-                Handmade cutting boards for your kitchen.
+                Elevate your kitchen. High quality boards, finished with care.
               </p>
             </div>
 

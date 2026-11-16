@@ -360,11 +360,6 @@ export default function Hero() {
             </button>
           </div>
         ) : null}
-
-        {/* Caption bar only on desktop to keep mobile tight */}
-        <div className="hidden sm:block px-8 py-2 text-sm text-muted-foreground">
-          High quality boards, finished with care.
-        </div>
       </div>
     </section>
   );

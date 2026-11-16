@@ -10,7 +10,7 @@ import { GALLERY_IMAGES } from "./gallery-data";
  * How long each hero image stays on screen before auto-advancing, in milliseconds.
  * This is the single place to change the rotation speed.
  */
-export const HERO_ROTATION_INTERVAL_MS = 10_000;
+export const HERO_ROTATION_INTERVAL_MS = 7_000;
 
 /**
  * Which project photos appear in the hero, and in what order. Reorder, add, or
