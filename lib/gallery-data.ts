@@ -158,6 +158,19 @@ export const GALLERY_IMAGES: GalleryImage[] = [
     tags: ["cutting board", "checkerboard cutting board", "maple", "walnut", "kitchen"],
   },
   {
+    id: "cb-walnut-maple",
+    slug: "walnut-maple-end-grain-cutting-boards",
+    category: "cutting-boards",
+    src: "/images/projects/Walnut-and-maple-end-grain-boards.webp",
+    alt: "A dark walnut end-grain cutting board and a light maple end-grain cutting board, shown together on a kitchen counter.",
+    title: "Walnut & Maple End-Grain Cutting Boards",
+    description:
+      "Hand-built end-grain cutting board in walnut, paired here with a matching board in hard maple. End-grain construction rotates the wood so the blade cuts into the end of the grain, making each board structurally stronger and gentler on knife edges. Finished with food-grade mineral oil and finishing oils.",
+    materials: ["Walnut", "Maple"],
+    dimensions: "12\" x 18\" x 1 3/4\"",
+    tags: ["cutting board", "end grain", "walnut", "maple", "kitchen"],
+  },
+  {
     id: "p13",
     slug: "living-room-cabinet",
     category: "cabinets",
@@ -221,11 +234,12 @@ export const GALLERY_IMAGES: GalleryImage[] = [
     id: "p5857",
     slug: "display-cabinet",
     category: "cabinets",
-    src: "/images/projects/IMG_5857.webp",
+    src: "/images/projects/Display-cabinet.webp",
     alt: "Display Cabinet.",
     title: "Display Cabinet",
     description: "Solid red oak hardwood and plywood, stained to match an existing piece of furniture. Custom glass insert panel on the top so the client can view their collection. The drawers are interchangeable so the display collection can be swapped out easily.",
     materials: ["Red oak hardwood", "Red oak plywood", "Glass"],
+    dimensions: "24\" x 24\" x 12\"",
     tags: ["display cabinet", "red oak", "custom cabinetry", "storage"],
   },
   {
@@ -239,6 +253,19 @@ export const GALLERY_IMAGES: GalleryImage[] = [
       "This coffee table is made from hickory, an affordable hardwood that is ultra durable. Custom sized to fit a small living room. Paired with black hammertone metal legs.",
     materials: ["Hickory", "Metal"],
     tags: ["coffee table", "hickory", "custom furniture"],
+  },
+  {
+    id: "p17",
+    slug: "shadowbox-coffee-table",
+    category: "tables",
+    src: "/images/projects/Coffee-table-shadowbox-display.webp",
+    alt: "Red oak coffee table with a glass-topped shadowbox display insert and a lower shelf.",
+    title: "Shadowbox Coffee Table",
+    description:
+      "A coffee table built around a glass-topped shadowbox insert, divided into a grid of compartments for displaying a collection under glass. Solid red oak construction with a lower shelf for additional storage.",
+    materials: ["Red oak", "Glass"],
+    dimensions: "24\" x 48\"",
+    tags: ["coffee table", "shadowbox", "display table", "red oak", "custom furniture"],
   },
   {
     id: "p11",

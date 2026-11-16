@@ -12,7 +12,11 @@ if (!fs.existsSync(outputDir)) {
   fs.mkdirSync(outputDir, { recursive: true });
 }
 
-const files = fs.readdirSync(inputDir);
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".tiff", ".gif"]);
+
+const files = fs
+  .readdirSync(inputDir)
+  .filter((file) => IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase()));
 
 for (const file of files) {
   const inputPath = path.join(inputDir, file);

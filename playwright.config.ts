@@ -3,7 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Lightweight browser smoke tests. These never submit the contact form to a backend
 // and never trigger a real Shopify checkout; e2e/fixtures.ts blocks every third-party
 // request so the suite makes no external network calls.
-const PORT = 3000;
+// Overridable via E2E_PORT so this suite can run alongside another local app
+// that's already using :3000.
+const PORT = Number(process.env.E2E_PORT) || 3000;
 const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
@@ -30,6 +32,7 @@ export default defineConfig({
     // Obviously-fake values so the server never uses real credentials even if a local
     // .env is present. NEXT_PUBLIC_* are build-time inlined; runtime-only vars still win.
     env: {
+      PORT: String(PORT),
       DATABASE_URL: "postgres://test:test@localhost:5432/test",
       RESEND_API_KEY: "re_test_dummy_key",
       EMAIL_FROM: "531 Workshop <test@example.test>",

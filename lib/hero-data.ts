@@ -10,7 +10,7 @@ import { GALLERY_IMAGES } from "./gallery-data";
  * How long each hero image stays on screen before auto-advancing, in milliseconds.
  * This is the single place to change the rotation speed.
  */
-export const HERO_ROTATION_INTERVAL_MS = 15_000;
+export const HERO_ROTATION_INTERVAL_MS = 10_000;
 
 /**
  * Which project photos appear in the hero, and in what order. Reorder, add, or
@@ -18,9 +18,11 @@ export const HERO_ROTATION_INTERVAL_MS = 15_000;
  */
 export const HERO_SLIDE_IDS: string[] = [
   "p12", // Live Edge Coffee Table
+  "p5857", // Display Cabinet
   "p14", // Puzzle Dining Table
-  "p07", // Epoxy River Coffee Table - Sycamore
-  "p31", // Keepsake Boxes
+  "cb-walnut-maple", // Walnut & Maple End-Grain Cutting Boards
+  "p07", // Epoxy River Coffee Table - Sycamore (red tinted)
+  "p17", // Shadowbox Coffee Table
 ];
 
 export type HeroSlide = {

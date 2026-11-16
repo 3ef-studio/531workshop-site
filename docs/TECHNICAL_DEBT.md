@@ -598,6 +598,32 @@ convention; the duplicates inflate the deployment.
 is **not** tracked. Keep it that way — never `git add -f` it. Rotate any credential that
 has been shared outside secure channels.
 
+### G9. `scripts/optimize-images.mjs` crashed on non-image files in `images-incoming/` — **[Resolved 2026-11-15]**
+The script read every file in `images-incoming/` with no extension filter and handed it
+straight to `sharp`. A macOS `.DS_Store` file (which Finder recreates in any folder it has
+opened) would crash the whole run before any real image got processed. **Fixed** by
+filtering to a known set of image extensions (`.jpg`, `.jpeg`, `.png`, `.webp`, `.tiff`,
+`.gif`) before the loop.
+
+### G10. `scripts/optimize-images.mjs` output can silently overwrite an unrelated file with the same name, different case — **[Confirmed]**
+Discovered 2026-11-15: a new incoming photo named `Shadowbox-coffee-table.jpg` optimized
+to `Shadowbox-coffee-table.webp`, which — on macOS's default case-insensitive-but-case-preserving
+filesystem — is the *same file* as the already-committed, unrelated
+`shadowbox-coffee-table.webp` (lowercase) used in `app/about/page.tsx`'s photo strip. The
+script wrote over that file's bytes with the new Gallery photo's content, with no warning,
+no error, and no visible diff in a case-sensitive `ls` (git did show it as `M`, not `??`,
+which was the only tell). It surfaced indirectly, as a confusing
+`⨯ The requested resource isn't a valid image ... received null` runtime warning days
+later — the real cause (a same-path content collision) wasn't visible until a
+`git status --porcelain` check showed the file as modified rather than new. **Recovered**
+by restoring the original from git (`git checkout HEAD -- public/images/projects/shadowbox-coffee-table.webp`)
+and renaming the new photo to a name that can't collide case-insensitively with anything in
+`public/images/projects/` or `images-incoming/`. **Not fixed at the script level:** nothing
+currently checks a new output filename against the existing catalog case-insensitively
+before writing. Worth adding a case-insensitive collision check to the script if this
+folder keeps growing — the failure mode (silent, delayed, hard to diagnose) is worse than
+the fix would be.
+
 ---
 
 ## H. Miscellaneous / low priority
@@ -683,3 +709,42 @@ against the live site, not by anything in the test suite. Worth considering a li
 Lighthouse CI step (e.g. on a schedule or pre-release) if performance regressions become a
 recurring concern; not implemented now — flagging the gap in tooling, not proposing a
 specific solution.
+
+### J3. Lighthouse Performance sits at 94, not 100 — **[Deferred 2026-10-26]**
+A follow-up Lighthouse run after the J1 fix shows Performance 94 (CLS 0, Speed Index 1.0s,
+LCP 2.3s — all comfortably in the "good" range), with Total Blocking Time 220ms as the
+main remaining drag. The flagged opportunities (101 KiB unused JS, 14 KiB legacy JS, 30
+KiB image delivery) are consistent with third-party embeds this site doesn't control the
+internals of (the Shopify Buy Button SDK, YouTube iframes) rather than first-party code.
+**Deferred deliberately:** squeezing the last few Performance points would mean trading
+away functionality (lazy-loading or removing those embeds) for a score improvement with no
+real user-perceptible benefit at this level — not worth it. Revisit only if TBT/LCP
+regresses further or a specific third-party script becomes avoidable.
+
+---
+
+## K. Accessibility
+
+### K1. Some touch targets don't meet minimum size/spacing — **[Confirmed]**
+Flagged by a Lighthouse Accessibility audit (score 96/100) on the production site,
+2026-10-26: one or more interactive controls are too small or too close together for
+comfortable touch input. Likely candidates (not yet pinpointed to a specific element):
+`Hero.tsx`'s prev/dot-pagination/next/pause-resume cluster, or the Footer's social icon
+links. Not yet fixed — low urgency, but a cheap, genuine accessibility win whenever picked
+up.
+
+### K2. Two or more links share the same accessible name/purpose — **[Confirmed]**
+Same Lighthouse Accessibility run flagged "Identical links have the same purpose" —
+i.e. two links with the same visible text/accessible name but different destinations,
+which is ambiguous for screen-reader users navigating by link list. Likely candidates:
+repeated "View Our Work" / "Request a quote" / product-card links that share wording
+across different contexts. Needs tracing to the specific elements and disambiguating with
+distinct `aria-label`s (e.g. including the product or project name). Not yet fixed.
+
+### K3. Some `alt` text is redundant with adjacent visible text — **[Confirmed]**
+Same Lighthouse Accessibility run flagged `alt` attributes that duplicate text already
+visible next to the image (e.g. an `alt` that repeats a product or project title shown
+directly beside it), which is unnecessary repetition for screen-reader users. Likely
+candidates: `ProductCard`, `GalleryCard`, or testimonial/Hero captions. Needs tracing to
+the specific `alt` values and either shortening them or setting `alt=""` where the
+adjacent text already conveys the same information. Not yet fixed.

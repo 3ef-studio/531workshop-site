@@ -172,8 +172,9 @@ test.describe("catalog", () => {
 });
 
 test.describe("hero custom-project CTA", () => {
-  // HERO_SLIDE_IDS order: Live Edge Coffee Table, Puzzle Dining Table,
-  // Epoxy River Coffee Table Sycamore, Keepsake Boxes.
+  // HERO_SLIDE_IDS order: Live Edge Coffee Table, Display Cabinet, Puzzle Dining Table,
+  // Walnut & Maple End-Grain Cutting Boards, Epoxy River Coffee Table Sycamore,
+  // Shadowbox Coffee Table.
 
   test("Start a Custom Project targets the active slide's Gallery project; View Our Work stays /gallery", async ({
     page,
@@ -192,8 +193,8 @@ test.describe("hero custom-project CTA", () => {
     expect(url.searchParams.get("project")).toBe("live-edge-coffee-table");
     expect([...url.searchParams.keys()]).toEqual(["project"]);
 
-    // Manual navigation to slide 2 changes the CTA destination.
-    await page.getByRole("button", { name: /Show project photo 2: Puzzle Dining Table/i }).click();
+    // Manual navigation to slide 3 changes the CTA destination.
+    await page.getByRole("button", { name: /Show project photo 3: Puzzle Dining Table/i }).click();
     await expect(startCta).toHaveAttribute("href", "/contact?project=puzzle-dining-table");
     await expect(viewWork).toHaveAttribute("href", "/gallery");
 
@@ -201,7 +202,7 @@ test.describe("hero custom-project CTA", () => {
     await page.getByRole("button", { name: "Next project photo" }).click();
     await expect(startCta).toHaveAttribute(
       "href",
-      "/contact?project=epoxy-river-coffee-table-sycamore",
+      "/contact?project=walnut-maple-end-grain-cutting-boards",
     );
   });
 
@@ -209,9 +210,9 @@ test.describe("hero custom-project CTA", () => {
     await page.goto("/");
     const startCta = page.getByRole("link", { name: "Start a Custom Project" });
     await expect(startCta).toHaveAttribute("href", "/contact?project=live-edge-coffee-table");
-    // Rotation interval is 15s — wait past one auto-advance without interacting.
-    await expect(startCta).toHaveAttribute("href", "/contact?project=puzzle-dining-table", {
-      timeout: 20_000,
+    // Rotation interval is 10s — wait past one auto-advance without interacting.
+    await expect(startCta).toHaveAttribute("href", "/contact?project=display-cabinet", {
+      timeout: 15_000,
     });
   });
 
@@ -219,16 +220,18 @@ test.describe("hero custom-project CTA", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /Show project photo 4: Keepsake Boxes/i }).click();
+    await page
+      .getByRole("button", { name: /Show project photo 6: Shadowbox Coffee Table/i })
+      .click();
     await page.getByRole("link", { name: "Start a Custom Project" }).click();
 
-    await page.waitForURL(/\/contact\?project=keepsake-boxes$/);
+    await page.waitForURL(/\/contact\?project=shadowbox-coffee-table$/);
     await expect(page.getByRole("heading", { level: 1, name: "Contact" })).toBeVisible();
     const contextCard = page
       .locator(".ui-card")
       .filter({ hasText: "Interested in something like this?" });
-    await expect(contextCard.getByText("Keepsake Boxes")).toBeVisible();
-    await expect(page.getByLabel(/Project type/i)).toHaveValue("specialty-projects");
+    await expect(contextCard.getByText("Shadowbox Coffee Table")).toBeVisible();
+    await expect(page.getByLabel(/Project type/i)).toHaveValue("tables");
   });
 });
 
