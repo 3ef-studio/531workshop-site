@@ -38,11 +38,11 @@ const dbRow = {
   email: "jane@example.com",
   first_name: "Jane",
   last_name: "Doe",
-  phone: null,
+  phone: null as string | null,
   message: "Quote please",
   created_at: new Date().toISOString(),
   verified: false,
-  project_context: null,
+  project_context: null as Record<string, unknown> | string | null,
 };
 
 const validClaim = { token_id: "tok-1", lead_id: "lead-1" };

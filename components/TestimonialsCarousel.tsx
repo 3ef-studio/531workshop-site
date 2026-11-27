@@ -30,18 +30,15 @@ export default function TestimonialsCarousel({ items }: { items: Testimonial[] }
     return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
   }, []);
 
-  // Clamp index so we don't scroll into empty space on 2-up
+  // Clamp index so we don't scroll into empty space on 2-up. The clamp is
+  // derived during render (rather than re-clamping state in an effect) so a
+  // resize from 1-up to 2-up never renders an out-of-range position.
   const maxIndex = Math.max(0, count - slidesPerView);
   const clampIndex = (i: number) => Math.max(0, Math.min(maxIndex, i));
+  const current = clampIndex(index);
   const goTo = (i: number) => setIndex(clampIndex(i));
-  const prev = () => setIndex((i) => clampIndex(i - 1));
-  const next = () => setIndex((i) => clampIndex(i + 1));
-
-  // If slidesPerView changes (resize), re-clamp current index
-  useEffect(() => {
-    setIndex((i) => clampIndex(i));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slidesPerView, count]);
+  const prev = () => setIndex(clampIndex(current - 1));
+  const next = () => setIndex(clampIndex(current + 1));
 
   // Swipe handling
   const startX = useRef(0);
@@ -93,7 +90,7 @@ export default function TestimonialsCarousel({ items }: { items: Testimonial[] }
         <div
           className="flex"
           style={{
-            transform: `translateX(-${index * step}%)`,
+            transform: `translateX(-${current * step}%)`,
             transition: prefersReducedMotion ? "none" : "transform 300ms ease",
           }}
           onPointerDown={onPointerDown}
@@ -133,7 +130,7 @@ export default function TestimonialsCarousel({ items }: { items: Testimonial[] }
           type="button"
           className="ui-btn ui-btn-secondary px-3 py-2 disabled:opacity-50"
           onClick={prev}
-          disabled={index <= 0}
+          disabled={current <= 0}
           aria-label="Previous testimonials"
         >
           ←
@@ -146,17 +143,17 @@ export default function TestimonialsCarousel({ items }: { items: Testimonial[] }
                 key={i}
                 type="button"
                 className={`h-2 w-2 rounded-full transition ${
-                  i === index ? "bg-foreground" : "bg-foreground/30"
+                  i === current ? "bg-foreground" : "bg-foreground/30"
                 }`}
                 onClick={() => goTo(i)}
                 aria-label={`Go to testimonials set ${i + 1}`}
-                aria-current={i === index ? "true" : undefined}
+                aria-current={i === current ? "true" : undefined}
               />
             ))}
           </div>
 
           <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
-            {index + 1} / {pageCount}
+            {current + 1} / {pageCount}
           </span>
         </div>
 
@@ -164,7 +161,7 @@ export default function TestimonialsCarousel({ items }: { items: Testimonial[] }
           type="button"
           className="ui-btn ui-btn-secondary px-3 py-2 disabled:opacity-50"
           onClick={next}
-          disabled={index >= maxIndex}
+          disabled={current >= maxIndex}
           aria-label="Next testimonials"
         >
           →

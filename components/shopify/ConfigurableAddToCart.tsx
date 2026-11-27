@@ -73,11 +73,19 @@ export default function ConfigurableAddToCart({
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
+  // Reset load state when the product handle changes. Done during render
+  // (React's "adjust state when a prop changes" pattern) rather than
+  // synchronously inside the fetch effect below.
+  const [loadedHandle, setLoadedHandle] = useState(productHandle);
+  if (loadedHandle !== productHandle) {
+    setLoadedHandle(productHandle);
     setLoading(true);
     setError(null);
     setStatus(null);
+  }
+
+  useEffect(() => {
+    let alive = true;
 
     fetch(`/api/shopify/product?handle=${encodeURIComponent(productHandle)}`, {
       cache: "no-store",
