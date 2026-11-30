@@ -22,7 +22,11 @@ const CONTENT_SECURITY_POLICY = [
   // telemetry endpoint — not referenced anywhere in this codebase, only
   // discovered by actually running the PDP in a browser and watching for
   // CSP violations (see docs/TECHNICAL_DEBT.md G4).
-  `connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://${SHOPIFY_DOMAIN} https://monorail-edge.shopifysvc.com`,
+  // otlp-http-production.shopifysvc.com is the SDK's OpenTelemetry metrics
+  // endpoint (exportMetrics → /v1/metrics), added in a later SDK release —
+  // the script is loaded from buy-button/latest, so Shopify can change its
+  // network behavior without a deploy here.
+  `connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://${SHOPIFY_DOMAIN} https://monorail-edge.shopifysvc.com https://otlp-http-production.shopifysvc.com`,
   `frame-src https://www.youtube-nocookie.com https://${SHOPIFY_DOMAIN} https://sdks.shopifycdn.com`,
   "object-src 'none'",
   "base-uri 'self'",

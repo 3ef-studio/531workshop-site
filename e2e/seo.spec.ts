@@ -134,6 +134,7 @@ test.describe("G4 — security headers", () => {
     // its embedded iframe, GA (script/connect), YouTube (frame).
     expect(csp).toContain("sdks.shopifycdn.com");
     expect(csp).toContain("monorail-edge.shopifysvc.com");
+    expect(csp).toContain("otlp-http-production.shopifysvc.com");
     expect(csp).toContain("googletagmanager.com");
     expect(csp).toContain("youtube-nocookie.com");
     expect(csp).toContain("object-src 'none'");

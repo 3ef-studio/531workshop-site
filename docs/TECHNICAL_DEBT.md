@@ -577,6 +577,13 @@ PDP in a browser. Final pass: zero CSP violations across all pages, Buy Button i
 confirmed rendering (3 iframes on a PDP), YouTube embeds confirmed rendering. Regression
 tests in `e2e/seo.spec.ts` (`G4 — security headers`).
 
+*Follow-up 2026-11-30:* a later Buy Button SDK release added a second telemetry endpoint,
+`otlp-http-production.shopifysvc.com` (OpenTelemetry metrics, `exportMetrics` →
+`/v1/metrics`), which the CSP was blocking ("TypeError: Failed to fetch" in the console,
+on production too). Added to `connect-src`. Root cause is that the SDK is loaded from
+`buy-button/latest/`, so Shopify can change its network behavior without a deploy here —
+expect this class of gap to recur unless the SDK URL is pinned to a version.
+
 ### G5. No tests, no CI — **[Resolved]**
 A Vitest unit/API suite (`test/`) and a Playwright e2e suite (`e2e/`) now exist, along with
 `.github/workflows/ci.yml` (push to `main` + PRs: lint → test → build → e2e). See
