@@ -230,6 +230,89 @@ or not at all.
 
 ---
 
+## Additional Ideas — From Looking at Similar Sites (added 2026-12-05)
+
+Since the walkthrough above, we looked at how other custom-furniture makers and
+cutting-board shops present themselves online, to see what they offer visitors that
+531 Workshop's site doesn't yet. Several of the ideas above (the Gallery, Request
+Something Similar, and the smarter contact form) are now live, so these are the next
+round to consider. As before, each can be picked up on its own; details and sources are
+in the appendix.
+
+### Custom furniture
+
+**7. "How It Works" page for custom projects.** Nearly every strong maker site lays out
+the steps plainly: reach out → talk through the design → choose materials → quote and
+deposit → build → delivery, with a typical timeline. The site already answers most of
+this in the FAQ, but it's spread across separate questions. One clear page, linked from
+the homepage and every project page, would make the custom-work path much easier to
+follow. *Size: Small — mostly writing.*
+
+**8. Ballpark "starting at" pricing.** Several makers publish a starting price (e.g.
+"dining tables start at $X") or a rough range per type of piece. It sets expectations
+before someone fills out the form, and filters out inquiries that aren't a fit. You'd
+choose the numbers — or decide not to publish any. *Size: Small.*
+
+**9. Optional budget question on the contact form.** Pairs with #8: a simple optional
+budget range next to the existing project type and timeframe questions, so you know the
+scale of a request before replying. *Size: Small.*
+
+**10. Wood species guide.** A page showing the woods you work with — walnut, cherry,
+maple, oak, and others — what each looks like, how it wears and ages, and links to
+projects made from it. It helps customers choose, and helps people searching for
+"walnut dining table" find you. *Size: Small to Medium — depends on photos.*
+
+**11. Build-progress photos.** Showing a project going from rough lumber to glue-up to
+finished piece shows the craftsmanship better than finished photos alone. Project pages
+could gain an optional "from the build" photo strip. *Size: Small to build; the real
+work is taking the photos during future projects.*
+
+**12. Book a quick call.** Some makers let visitors book a short free design call
+straight from the site. A "Book a 15-minute call" link could be an alternative to the
+contact form for people who'd rather talk. *Size: Small.*
+
+**13. "Available now" pieces.** If you ever have a finished table, bench, or other piece
+ready to go, marking it "Available now" in the Gallery would catch buyers who can't
+wait for a custom build. *Size: Small.*
+
+### Shop (cutting boards)
+
+**14. Gifts and personalization.** Board shops lean heavily on gifting: engraved names,
+wedding dates, even handwritten family recipes, plus gift cards. The FAQ mentions laser
+engraving, but the shop doesn't offer it as an option yet. *Size: Small to Medium.*
+
+**15. Corporate and bulk orders.** Several shops sell logo-engraved boards for realtor
+closing gifts, client appreciation, and company holiday gifts. A short page describing
+this, leading to the contact form, could bring in larger orders. *Size: Small.*
+
+**16. Board care page and care add-ons.** A care guide linked from every product (the
+FAQ already has the content), and possibly a board butter or oil kit as an add-on.
+*Size: Small (page); the add-on depends on whether you want to stock it.*
+
+**17. Product reviews.** Leading shops show real review counts. Collecting reviews from
+board buyers (e.g. a follow-up email after delivery) would back up the ratings shown on
+the homepage. *Size: Medium.*
+
+### Site-wide
+
+**18. Email sign-up.** A simple "get notified" list for holiday restocks, new boards,
+and events — the cheapest way to reach past customers again. *Size: Small to Medium.*
+
+### Suggested next step from this list
+If we pick one group, **#7, #8 and #9 together** ("make custom work easy to understand
+and price") is the strongest — mostly writing, little code, and aimed squarely at the
+custom inquiries the site exists to bring in. **#14 and #15** are worth considering
+ahead of the holiday season.
+
+### Questions to talk through
+- Are you comfortable publishing a "starting at" price for any kinds of projects?
+- Would you rather customers call or fill out a form for a first conversation?
+- Could you take a few photos during your next build?
+- Do you get (or want) corporate or bulk board orders?
+- Is engraving something you'd want customers to order directly in the shop?
+
+---
+
 # Technical Research Appendix
 
 _Internal use — likely removed from the client-facing version of this document. This
@@ -654,3 +737,78 @@ to the client as things to independently decide on:
   actually add to their routine; whether the client's Instagram/Facebook accounts are
   already Business/Creator accounts (relevant only if a live feed is reconsidered
   later).
+
+## Comparable-site research (2026-12-05) — supports ideas #7–#18
+
+Method: web searches for Chicago-area custom furniture makers, custom table builders,
+and handmade cutting-board shops, plus direct reads of five maker sites. These are
+mostly the makers' own marketing pages, so they show **which features exist**, not how
+well any of them convert. Price and lead-time figures are the makers' published claims.
+
+**Observed features by site**
+- **CS Woods** (slab tables, Denver): step-by-step custom process (inquiry → consult →
+  slab selection → quote/deposit → fabrication → delivery/install → aftercare); lead
+  time "generally 8–10 weeks"; deposit "typically a portion to cover the slab cost";
+  shop by species / length; "Ready-To-Deliver" section; in-progress photo check-ins;
+  care guide; newsletter. ([cswoods.com](https://cswoods.com/blogs/news/the-cs-woods-custom-table-process))
+- **Brick Mill Furniture** (PA): "From $X" pricing on every made-to-order piece; "4.9
+  stars, 1,000+ reviews" badge; free design consultation booked via HubSpot/Calendly;
+  wood samples for sale; virtual showroom; care & assembly page; newsletter.
+  ([brickmillfurniture.com](https://brickmillfurniture.com/pages/live-edge))
+- **Casa Dega** (CA): "standard size dining tables start at $5200"; 50% deposit to
+  join the queue; 14–16 week lead time; rush option for a fee; crating/shipping details.
+  ([casadega FAQ](https://casadega.squarespace.com/faq))
+- **Giorgi Bros.** buyer's guide: price tiers with lead times; species guide with Janka
+  hardness, color and aging; sizing/clearance guide; six-stage order process; care guide.
+  ([giorgibros.com](https://www.giorgibros.com/custom-wood-dining-tables/))
+- **Offerman Woodshop** (via WooCommerce case study, 2021): custom work separated from
+  stock products, with no cart for custom pieces, and the case study credits that split
+  with better search rankings for custom-furniture queries; product pages carry species, sourcing and care
+  content. ([woocommerce.com](https://woocommerce.com/posts/nick-offerman-woodshop-and-woocommerce-community-quality-craft/))
+- **Cutting-board shops** (independent and Etsy): engraving incl. handwritten recipes;
+  corporate/realtor logo boards as a separate collection; care wax/oil. No sampled shop
+  sold its own gift cards, but Shopify supports them natively.
+  ([icustomlabel.com](https://icustomlabel.com/collections/personalized-cutting-boards),
+  [Etsy – HJ's Kitchen](https://www.etsy.com/shop/hjskitchen),
+  [Etsy – OpenCrafted](https://www.etsy.com/shop/OpenCrafted))
+- Chicago-area peers found were mostly directory listings (Houzz, Maker Marketplace)
+  rather than strong standalone sites, e.g. Peabody Enterprises (West Chicago) states
+  custom work is non-refundable once a deposit is taken.
+  ([maker-marketplace.com](https://maker-marketplace.com/m/peabodyent),
+  [Houzz – Little Board Woodworking](https://www.houzz.com/professionals/furniture-and-accessories/little-board-woodworking-pfvwus-pf~1453374420))
+- Cost guides put solid-wood custom dining tables roughly $1,200–$6,000+ with 8–16 week
+  lead times. Treat as context, not a basis for 531's prices.
+  ([homeadvisor.com](https://www.homeadvisor.com/cost/home-design-and-decor/build-furniture))
+
+**Repo notes per idea**
+- **#7 How It Works:** content already exists in `lib/faq-data.ts` (lead time, deposit,
+  pricing, installation, delivery, quote request). New static route plus links from
+  `Hero` / gallery project pages; add to `app/sitemap.ts`.
+- **#8 Starting-at pricing:** natural home is the `CATEGORIES` entries in
+  `lib/gallery-data.ts` (optional field), shown on `/gallery/[category]`.
+- **#9 Budget field:** follows the existing `TIMEFRAME_OPTIONS` pattern in
+  `lib/contactOptions.ts` (client select, API validation, notification-email label).
+  The lead is stored in a database whose schema isn't in this repo (TECHNICAL_DEBT A8),
+  so storing budget as its own column needs coordination. Email-only is a fallback.
+  Must stay optional so it doesn't add friction or trip the spam checks.
+- **#10 Species guide:** `tags[]` on `GalleryImage` can carry species for cross-linking;
+  needs a consistent tagging pass.
+- **#11 Build photos:** optional `process?: string[]` image list on `GalleryImage`,
+  rendered on `/gallery/[category]/[slug]` only when present.
+- **#12 Book a call:** external link (Calendly or similar) only; no new data stored.
+  Any embed script needs the CSP in `next.config.ts` updated.
+- **#13 Available now:** optional status flag on `GalleryImage`; keeps Gallery vs. Shop
+  separation (see `docs/FEATURES.md` "Gallery vs. Shop") unless the owner wants to
+  sell them through Shopify.
+- **#14 Gifts / engraving:** Shopify product options / gift cards; on-site, only
+  `data/products.json` `variants` + `ShopifyProductBuyButton` options. Watch F6
+  (local `variants.options` not reconciled with Shopify).
+- **#15 Corporate:** static page + an extra `ProjectType` option ("Corporate / bulk"),
+  which is not a Gallery category, so it's added alongside `"other"`.
+- **#16 Care page:** move/duplicate FAQ care answers to a page linked from the PDP
+  "Details" section.
+- **#17 Reviews:** replaces hand-entered `TESTIMONIAL_META` (TECHNICAL_DEBT D3);
+  likely a Shopify review app, so check its script against the CSP and performance budget (J3).
+- **#18 Email sign-up:** `components/NewsletterForm.tsx` exists but posts to a
+  non-existent endpoint (TECHNICAL_DEBT B2). Collecting emails makes the missing
+  privacy policy (A10) a prerequisite. The same applies to #9.
