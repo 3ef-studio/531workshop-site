@@ -168,7 +168,7 @@ export default function ContactForm({ projectSlug, initialProjectType }: Props) 
       }
 
       // Success: tell user to check email
-      setSuccessMsg(data.message ?? "Submitted. Please check your email to confirm.");
+      setSuccessMsg(data.message ?? "Submitted. Please check your email to confirm. If you already received a confirmation link, it still works.");
 
       // Optional: clear form after successful submit
       setValues(emptyValues);

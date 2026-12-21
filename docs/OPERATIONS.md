@@ -76,7 +76,9 @@ Next.js pulls `sharp` in transitively. `images-incoming/` is gitignored. The cur
   nullable `project_context JSONB` column (`ALTER TABLE app.leads ADD COLUMN
   project_context JSONB;`) for the Contact project-inquiry feature to persist correctly;
   this was applied to the current production database out-of-band but a fresh environment
-  stood up from this repo alone would need it applied manually too. The
+  stood up from this repo alone would need it applied manually too. Likewise
+  `app.leads.revisions` (`scripts/sql/2026-12-21_lead_revisions.sql`) — **apply it before
+  deploying the code that uses it**, since both contact routes select the column. The
   `ssl: { rejectUnauthorized: false }` default suggests a hosted Postgres with a
   self‑signed / non‑bundled CA (e.g. Neon/Supabase/Vercel Postgres style).
 - **Git branching:** current branch `main`; commit history is a single linear stream of

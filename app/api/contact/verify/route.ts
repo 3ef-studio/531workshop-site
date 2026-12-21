@@ -7,6 +7,8 @@ import crypto from "crypto";
 import { getCategoryLabel, isGalleryCategory } from "@/lib/gallery-data";
 import { getProjectTypeLabel, getTimeframeLabel } from "@/lib/contactOptions";
 import { escapeHtml, emailDocument } from "@/lib/email";
+import { formatBusinessTimestamp, formatPhoneForDisplay, renderEarlierVersions } from "@/lib/leadEmail";
+import { parseRevisions } from "@/lib/leadRevisions";
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
@@ -27,46 +29,6 @@ type ProjectContext = {
   dimensions?: string;
   timeframe?: string;
 };
-
-/**
- * Presentation-only phone formatting for the internal email. Never touches
- * the stored value. Recognizes a plain 10-digit US number, or an 11-digit
- * number with a leading US country code (1). Anything else is returned
- * trimmed but otherwise as entered, rather than guessed at.
- */
-function formatPhoneForDisplay(rawPhone: string): string {
-  const trimmed = rawPhone.trim();
-  const digits = trimmed.replace(/\D/g, "");
-
-  let tenDigits: string | null = null;
-  if (digits.length === 10) {
-    tenDigits = digits;
-  } else if (digits.length === 11 && digits.startsWith("1")) {
-    tenDigits = digits.slice(1);
-  }
-
-  if (!tenDigits) return trimmed;
-  return `(${tenDigits.slice(0, 3)}) ${tenDigits.slice(3, 6)}-${tenDigits.slice(6)}`;
-}
-
-/**
- * Formats a stored (UTC) timestamp for the business's local timezone.
- * Uses the IANA tz database via Intl so DST is handled correctly — never
- * calculated manually. Only affects display; the stored timestamp is
- * untouched.
- */
-function formatBusinessTimestamp(dateLike: string): string {
-  const date = new Date(dateLike);
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(date);
-}
 
 /**
  * Resolves the "project context" into label/value pairs — only the fields
@@ -247,11 +209,17 @@ export async function POST(req: Request) {
         created_at: string;
         verified: boolean;
         project_context: unknown;
+        revisions: unknown;
       }>(
+        // FOR UPDATE: a capped resubmission merging into this same lead
+        // (app/api/contact/route.ts) locks the row too. Without the lock, a
+        // correction committing between this read and the notification below
+        // could be saved to the lead but missing from the email.
         `
-        SELECT email, first_name, last_name, phone, message, created_at, verified, project_context
+        SELECT email, first_name, last_name, phone, message, created_at, verified, project_context, revisions
         FROM app.leads
         WHERE id = $1
+        FOR UPDATE
         `,
         [claimed.lead_id]
       );
@@ -289,6 +257,7 @@ export async function POST(req: Request) {
         const displayMessage = row.message ? row.message.trim() : "—";
         const displayTimestamp = formatBusinessTimestamp(row.created_at);
         const contextLines = projectContextLines(row.project_context);
+        const earlier = renderEarlierVersions(parseRevisions(row.revisions));
 
         const bodyHtml = `
           <h2 style="margin:0 0 12px;">New verified inquiry</h2>
@@ -298,6 +267,7 @@ export async function POST(req: Request) {
           ${renderProjectContextHtml(contextLines)}
           <p style="margin:0 0 6px;"><strong>Customer message:</strong></p>
           <div style="padding:12px;border:1px solid #ddd;border-radius:12px;white-space:pre-wrap;">${escapeHtml(displayMessage)}</div>
+          ${earlier.html}
           <p style="margin-top:12px;color:#777;font-size:12px;">
             Submitted: ${displayTimestamp}
           </p>
@@ -314,7 +284,7 @@ Phone: ${displayPhone}
 
 ${renderProjectContextText(contextLines)}Customer message:
 ${displayMessage}
-
+${earlier.text}
 Submitted: ${displayTimestamp}
 `;
 

@@ -331,11 +331,17 @@ error → "Network error. Please try again."
 - **Per-recipient confirmation cap:** before inserting the lead, counts how many
   confirmation tokens already exist for that email address in the last hour / 24 hours
   (via `app.email_verification_tokens.expires_at`, which has a fixed 24h offset from
-  creation — no extra column needed). Over 1/hour or 3/24h → rolls back, logs
-  `recipient_rate_limited` to `app.contact_rejections`, and returns the same silent-success
-  response as the honeypot. Stops the form being used to repeatedly email a third party who
-  never asked for it — a different risk from per-IP rate limiting (see `TECHNICAL_DEBT.md`
-  A16).
+  creation — no extra column needed). Over 1/hour or 3/24h → **no confirmation email**,
+  and (since 2026-12-21) the submission is merged into the address's most recent live lead
+  instead of being dropped (`lib/leadRevisions.ts`): an unconfirmed lead takes the new
+  message/fields, with the old ones kept in `app.leads.revisions`; a confirmed lead gets the
+  message stored as a follow-up and the owner gets a "Follow-up from …" email (max one per
+  lead per hour). Only past 5 revisions on one lead does it roll back and log
+  `recipient_rate_limited` to `app.contact_rejections`. Every path returns the same
+  silent-success response as the honeypot. Stops the form being used to repeatedly email a
+  third party who never asked for it — a different risk from per-IP rate limiting (see
+  `TECHNICAL_DEBT.md` A16) — without losing a genuine customer's quick correction
+  (`DECISIONS.md`, "Capped resubmissions merge into the existing lead…").
 - `new Pool({ connectionString: DATABASE_URL || POSTGRES_URL, ssl: PGSSLMODE==="disable" ?
   false : { rejectUnauthorized: false } })` at module scope.
 - Transaction: `INSERT INTO app.leads (…, verified=FALSE, source='contact', referer, ip,

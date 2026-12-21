@@ -23,6 +23,10 @@ vi.mock("resend", () => ({
 
 import { POST } from "@/app/api/contact/route";
 
+/** Every accepted-looking outcome (new, honeypot, capped, merged) returns exactly this. */
+const SUCCESS_MESSAGE =
+  "Submitted. Please check your email to confirm. If you already received a confirmation link, it still works.";
+
 const validBody = {
   firstName: "Jane",
   lastName: "Doe",
@@ -135,7 +139,7 @@ describe("POST /api/contact — honeypot", () => {
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
       ok: true,
-      message: "Submitted. Please check your email to confirm.",
+      message: SUCCESS_MESSAGE,
     });
     expect(h.connect).not.toHaveBeenCalled(); // no app.leads transaction
     expect(h.send).not.toHaveBeenCalled();
@@ -222,56 +226,198 @@ describe("POST /api/contact — success path (mocked DB + Resend)", () => {
 });
 
 describe("POST /api/contact — per-recipient confirmation cap", () => {
-  function stubCapCounts(lastHour: number, lastDay: number) {
+  type StoredLead = {
+    id: string;
+    email: string;
+    first_name: string | null;
+    last_name: string | null;
+    phone: string | null;
+    message: string;
+    verified: boolean;
+    project_context: Record<string, string> | null;
+    revisions: unknown;
+    created_at: string;
+  };
+
+  const storedLead: StoredLead = {
+    id: "lead-0",
+    email: "jane@example.com",
+    first_name: "Jane",
+    last_name: "Doe",
+    phone: null,
+    message: "Please quote a walnut console table about 48 inch",
+    verified: false,
+    project_context: null,
+    revisions: [],
+    created_at: "2026-12-16T19:58:57.000Z",
+  };
+
+  /**
+   * Programs the cap counts and the lead the merge path finds (and locks)
+   * for the address. `lead: null` models no live token/lead being found.
+   */
+  function stubCap(lastHour: number, lastDay: number, lead: StoredLead | null = storedLead) {
     h.query.mockImplementation(async (sql: string) => {
       if (/FROM app\.email_verification_tokens/i.test(sql) && /FILTER/i.test(sql)) {
         return { rows: [{ last_hour: String(lastHour), last_day: String(lastDay) }] };
       }
+      if (/JOIN app\.leads/i.test(sql)) return { rows: lead ? [lead] : [] };
       if (/RETURNING id/i.test(sql)) return { rows: [{ id: "lead-1" }] };
       return { rows: [] };
     });
   }
 
-  it("blocks a submission when the address already has a confirmation sent in the last hour", async () => {
-    stubCapCounts(1, 1);
+  const sqlCalls = () => h.query.mock.calls.map((c) => String(c[0]));
+  const leadUpdate = () =>
+    h.query.mock.calls.find((c) => /UPDATE app\.leads/i.test(String(c[0])));
+  const rejectionLogged = () =>
+    sqlCalls().some((s) => /INSERT INTO app\.contact_rejections/i.test(s));
+
+  it("creates no new lead and sends no confirmation email when an address is over the 1/hour limit", async () => {
+    stubCap(1, 1);
     const res = await post(validBody);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toMatchObject({ ok: true });
-
-    expect(
-      h.query.mock.calls.some((c) => /INSERT INTO app\.leads/i.test(String(c[0]))),
-    ).toBe(false);
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+    expect(sqlCalls().some((s) => /INSERT INTO app\.leads/i.test(s))).toBe(false);
+    expect(sqlCalls().some((s) => /INSERT INTO app\.email_verification_tokens/i.test(s))).toBe(false);
     expect(h.send).not.toHaveBeenCalled();
   });
 
-  it("blocks a submission when the address has hit the 3-per-24-hour cap", async () => {
-    stubCapCounts(0, 3);
-    const res = await post(validBody);
-    expect(res.status).toBe(200);
-    expect(
-      h.query.mock.calls.some((c) => /INSERT INTO app\.leads/i.test(String(c[0]))),
-    ).toBe(false);
-    expect(h.send).not.toHaveBeenCalled();
-  });
-
-  it("logs the rate-limited attempt to app.contact_rejections", async () => {
-    stubCapCounts(1, 1);
+  it("creates no new lead and sends no confirmation email at the 3-per-24-hour limit", async () => {
+    stubCap(0, 3);
     await post(validBody);
+    expect(sqlCalls().some((s) => /INSERT INTO app\.leads/i.test(s))).toBe(false);
+    expect(h.send).not.toHaveBeenCalled();
+  });
 
+  it("locks the address's most recent live lead before merging", async () => {
+    stubCap(1, 1);
+    await post(validBody);
+    const lookup = sqlCalls().find((s) => /JOIN app\.leads/i.test(s));
+    expect(lookup).toMatch(/expires_at > now\(\)/);
+    expect(lookup).toMatch(/FOR UPDATE OF l/);
+    expect(h.query.mock.calls.find((c) => /JOIN app\.leads/i.test(String(c[0])))?.[1]).toEqual([
+      "jane@example.com",
+    ]);
+  });
+
+  it("unconfirmed lead: replaces the message, keeps the old one as a revision, sends nothing, logs no rejection", async () => {
+    stubCap(1, 1);
+    const res = await post(validBody);
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+
+    const params = leadUpdate()?.[1] as unknown[];
+    expect(params[0]).toBe("lead-0");
+    expect(params[4]).toBe(validBody.message); // new message stored
+    const revisions = JSON.parse(String(params[6]));
+    expect(revisions).toHaveLength(1);
+    expect(revisions[0]).toMatchObject({ kind: "superseded", message: storedLead.message });
+
+    expect(sqlCalls().some((s) => /COMMIT/i.test(s))).toBe(true);
+    expect(h.send).not.toHaveBeenCalled();
+    expect(rejectionLogged()).toBe(false);
+  });
+
+  it("confirmed lead: stores a follow-up and emails the owner, without changing the lead's message", async () => {
+    stubCap(1, 1, { ...storedLead, verified: true });
+    const res = await post({ ...validBody, message: "Also, could the legs be steel instead?" });
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+
+    const [sql, params] = leadUpdate() as [string, unknown[]];
+    expect(sql).toMatch(/SET revisions = \$2/);
+    expect(sql).not.toMatch(/message/);
+    expect(JSON.parse(String(params[1]))[0]).toMatchObject({
+      kind: "follow_up",
+      message: "Also, could the legs be steel instead?",
+      notified: true,
+    });
+
+    expect(h.send).toHaveBeenCalledTimes(1);
+    const sent = h.send.mock.calls[0][0];
+    expect(sent).toMatchObject({ to: "owner@example.test", replyTo: "jane@example.com" });
+    expect(sent.subject).toBe("Follow-up from Jane Doe — 531 Workshop");
+    expect(sent.text).toContain("Also, could the legs be steel instead?");
+    expect(sent.text).toContain(storedLead.message); // original shown for context
+    expect(sent.text).toContain("not separately confirmed");
+    expect(sent.html).toContain("<!doctype html>");
+    expect(rejectionLogged()).toBe(false);
+  });
+
+  it("confirmed lead: escapes the follow-up message in the HTML email", async () => {
+    stubCap(1, 1, { ...storedLead, verified: true });
+    await post({ ...validBody, message: "<b>bold</b> & a follow-up question" });
+    const sent = h.send.mock.calls[0][0];
+    expect(sent.html).toContain("&lt;b&gt;bold&lt;/b&gt; &amp; a follow-up question");
+    expect(sent.html).not.toContain("<b>bold</b>");
+  });
+
+  it("confirmed lead: no second owner email within an hour of the last follow-up notification", async () => {
+    const recent = {
+      kind: "follow_up",
+      at: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+      message: "An earlier follow-up message.",
+      notified: true,
+      ip: null,
+      userAgent: null,
+    };
+    stubCap(1, 1, { ...storedLead, verified: true, revisions: [recent] });
+    await post({ ...validBody, message: "And one more thing about the finish." });
+    expect(leadUpdate()).toBeTruthy(); // still stored
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("confirmed lead: a failed follow-up email still returns the normal success (the follow-up is already saved)", async () => {
+    stubCap(1, 1, { ...storedLead, verified: true });
+    h.send.mockRejectedValueOnce(new Error("resend unreachable"));
+    const res = await post({ ...validBody, message: "Also, could the legs be steel instead?" });
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+  });
+
+  it("an identical resubmission (double-click) changes nothing and logs nothing", async () => {
+    stubCap(1, 1, { ...storedLead, message: validBody.message });
+    const res = await post(validBody);
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+    expect(leadUpdate()).toBeUndefined();
+    expect(h.send).not.toHaveBeenCalled();
+    expect(rejectionLogged()).toBe(false);
+  });
+
+  it("rejects and logs recipient_rate_limited once the lead has 5 revisions", async () => {
+    const full = Array.from({ length: 5 }, (_, i) => ({
+      kind: "superseded",
+      at: new Date().toISOString(),
+      message: `version ${i}`,
+      ip: null,
+      userAgent: null,
+    }));
+    stubCap(1, 1, { ...storedLead, revisions: full });
+    const res = await post(validBody);
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+
+    expect(leadUpdate()).toBeUndefined();
+    expect(sqlCalls().some((s) => /ROLLBACK/i.test(s))).toBe(true);
     const call = h.query.mock.calls.find((c) =>
       /INSERT INTO app\.contact_rejections/i.test(String(c[0])),
     );
-    expect(call).toBeTruthy();
     expect((call?.[1] as unknown[])[0]).toBe("recipient_rate_limited");
+    expect(h.send).not.toHaveBeenCalled();
+  });
+
+  it("rejects and logs recipient_rate_limited when no live lead is found to merge into", async () => {
+    stubCap(1, 1, null);
+    await post(validBody);
+    expect(leadUpdate()).toBeUndefined();
+    expect(rejectionLogged()).toBe(true);
   });
 
   it("allows a submission when under both limits", async () => {
-    stubCapCounts(0, 2);
+    stubCap(0, 2);
     const res = await post(validBody);
     expect(res.status).toBe(200);
-    expect(
-      h.query.mock.calls.some((c) => /INSERT INTO app\.leads/i.test(String(c[0]))),
-    ).toBe(true);
+    await expect(res.json()).resolves.toEqual({ ok: true, message: SUCCESS_MESSAGE });
+    expect(sqlCalls().some((s) => /INSERT INTO app\.leads/i.test(s))).toBe(true);
+    expect(sqlCalls().some((s) => /JOIN app\.leads/i.test(s))).toBe(false);
     expect(h.send).toHaveBeenCalledTimes(1);
   });
 });

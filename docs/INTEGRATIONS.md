@@ -56,7 +56,11 @@ Names referenced in code but **not** in the committed `.env` (optional / fallbac
     `message`, `verified`, `verified_at`, `source`, `referer`, `ip`, `user_agent`,
     `created_at`, and `project_context` (nullable `JSONB` — added to production
     out-of-band via `ALTER TABLE app.leads ADD COLUMN project_context JSONB;`; stores an
-    optional structured record of a Gallery-inspired inquiry — see `FEATURES.md` §7).
+    optional structured record of a Gallery-inspired inquiry — see `FEATURES.md` §7), and
+    `revisions` (`JSONB NOT NULL DEFAULT '[]'`, added 2026-12-21 by
+    `scripts/sql/2026-12-21_lead_revisions.sql` — history of capped resubmissions merged
+    into the lead: `superseded` entries hold a replaced message, `follow_up` entries a
+    message sent after confirmation; shape in `lib/leadRevisions.ts`).
   - `app.email_verification_tokens` — columns referenced: `id`, `lead_id`, `email`,
     `token_hash`, `expires_at`, `used_at`.
   - `app.contact_rejections` — added 2026-09-17. Unlike the two tables above, this one

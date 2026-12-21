@@ -1,7 +1,7 @@
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { Resend } from "resend";
 import crypto from "crypto";
 import { findGalleryProjectBySlug } from "@/lib/gallery-data";
@@ -12,6 +12,22 @@ import {
   messageHasNoWhitespace,
 } from "@/lib/contactValidation";
 import { emailBaseUrl, emailReplyTo, emailDocument } from "@/lib/email";
+import { buildFollowUpEmail, type FollowUpLead } from "@/lib/leadEmail";
+import {
+  parseRevisions,
+  planMerge,
+  type LeadRevision,
+  type MergeSubmission,
+} from "@/lib/leadRevisions";
+
+/**
+ * The one response every accepted-looking submission gets — new lead,
+ * honeypot, capped, or merged into an existing lead — so the response never
+ * reveals which happened (e.g. that an address already has a pending
+ * request). The second sentence covers the merge case for a real customer.
+ */
+const SUCCESS_MESSAGE =
+  "Submitted. Please check your email to confirm. If you already received a confirmation link, it still works.";
 
 type ContactPayload = {
   firstName?: string;
@@ -156,6 +172,133 @@ function hashToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+type LockedLead = FollowUpLead & { id: string };
+
+type MergeResult =
+  | { kind: "reject" }
+  | { kind: "merged" }
+  | { kind: "follow_up"; lead: LockedLead; notify: LeadRevision[] };
+
+/**
+ * Applies a capped submission to the address's most recent lead (the one
+ * whose confirmation token is still live). Runs inside the caller's
+ * transaction; `FOR UPDATE OF l` serializes it against a concurrent merge or
+ * a concurrent confirm on the same lead (verify/route.ts locks the same row),
+ * so "is it confirmed yet?" and the update agree.
+ */
+async function mergeIntoRecentLead(
+  client: PoolClient,
+  email: string,
+  sub: MergeSubmission
+): Promise<MergeResult> {
+  const found = await client.query<{
+    id: string;
+    email: string;
+    first_name: string | null;
+    last_name: string | null;
+    phone: string | null;
+    message: string;
+    verified: boolean;
+    project_context: Record<string, string> | null;
+    revisions: unknown;
+    created_at: string;
+  }>(
+    `
+    SELECT l.id, l.email, l.first_name, l.last_name, l.phone, l.message, l.verified,
+           l.project_context, l.revisions, l.created_at
+    FROM app.email_verification_tokens t
+    JOIN app.leads l ON l.id = t.lead_id
+    WHERE t.email = $1 AND t.expires_at > now()
+    ORDER BY t.expires_at DESC
+    LIMIT 1
+    FOR UPDATE OF l
+    `,
+    [email]
+  );
+
+  const row = found.rows[0];
+  if (!row) return { kind: "reject" };
+
+  const plan = planMerge(
+    {
+      firstName: row.first_name,
+      lastName: row.last_name,
+      phone: row.phone,
+      message: row.message,
+      verified: row.verified,
+      projectContext: row.project_context,
+      revisions: parseRevisions(row.revisions),
+    },
+    sub,
+    new Date()
+  );
+
+  switch (plan.kind) {
+    case "reject":
+      return { kind: "reject" };
+    case "duplicate":
+      return { kind: "merged" };
+    case "supersede":
+      await client.query(
+        `
+        UPDATE app.leads
+        SET first_name = $2, last_name = $3, phone = $4, message = $5,
+            project_context = $6, revisions = $7
+        WHERE id = $1
+        `,
+        [
+          row.id,
+          plan.fields.firstName,
+          plan.fields.lastName,
+          plan.fields.phone,
+          plan.fields.message,
+          plan.fields.projectContext ? JSON.stringify(plan.fields.projectContext) : null,
+          JSON.stringify(plan.revisions),
+        ]
+      );
+      return { kind: "merged" };
+    case "follow_up":
+      await client.query(`UPDATE app.leads SET revisions = $2 WHERE id = $1`, [
+        row.id,
+        JSON.stringify(plan.revisions),
+      ]);
+      return {
+        kind: "follow_up",
+        notify: plan.notify,
+        lead: {
+          id: row.id,
+          email: row.email,
+          firstName: row.first_name,
+          lastName: row.last_name,
+          phone: row.phone,
+          message: row.message,
+          createdAt: row.created_at,
+        },
+      };
+  }
+}
+
+/**
+ * Emails the owner about a follow-up on an already-confirmed lead. Runs after
+ * COMMIT: the follow-up is already saved, so a send failure is logged rather
+ * than turned into an error the customer would see (and resubmit over).
+ */
+async function sendFollowUpNotification(lead: LockedLead, followUps: LeadRevision[]) {
+  const to = process.env.CONTACT_TO_EMAIL;
+  const from = process.env.EMAIL_FROM;
+  if (!to || !from || !process.env.RESEND_API_KEY) {
+    console.warn("Skipping follow-up email: missing CONTACT_TO_EMAIL and/or EMAIL_FROM and/or RESEND_API_KEY.");
+    return;
+  }
+  try {
+    const { subject, html, text } = buildFollowUpEmail(lead, followUps);
+    const { error } = await resend.emails.send({ from, to, subject, html, text, replyTo: lead.email });
+    if (error) console.error(`Follow-up email for lead ${lead.id} failed:`, error);
+  } catch (err) {
+    console.error(`Follow-up email for lead ${lead.id} failed:`, err);
+  }
+}
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as ContactPayload;
@@ -168,7 +311,7 @@ export async function POST(req: Request) {
     // gets no signal that anything was detected.
     if ((body.referenceId || "").trim().length > 0) {
       await logRejectedSubmission("honeypot", body, req);
-      return NextResponse.json({ ok: true, message: "Submitted. Please check your email to confirm." });
+      return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
     }
 
     const firstName = (body.firstName || "").trim();
@@ -234,9 +377,31 @@ export async function POST(req: Request) {
       );
       const { last_hour, last_day } = capCheck.rows[0] ?? { last_hour: "0", last_day: "0" };
       if (Number(last_hour) >= 1 || Number(last_day) >= 3) {
-        await client.query("ROLLBACK");
-        await logRejectedSubmission("recipient_rate_limited", body, req);
-        return NextResponse.json({ ok: true, message: "Submitted. Please check your email to confirm." });
+        // The cap limits *email*, not data: keep this submission on the
+        // address's recent lead instead of dropping it, so a customer
+        // correcting their own message isn't silently lost (see
+        // lib/leadRevisions.ts). No confirmation email is sent either way.
+        const merged = await mergeIntoRecentLead(client, email, {
+          firstName,
+          lastName,
+          phone,
+          message,
+          projectContext,
+          ip: ip ?? null,
+          userAgent: userAgent ?? null,
+        });
+
+        if (merged.kind === "reject") {
+          await client.query("ROLLBACK");
+          await logRejectedSubmission("recipient_rate_limited", body, req);
+          return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
+        }
+
+        await client.query("COMMIT");
+        if (merged.kind === "follow_up" && merged.notify.length > 0) {
+          await sendFollowUpNotification(merged.lead, merged.notify);
+        }
+        return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
       }
 
       // Insert the lead (unverified)
@@ -295,12 +460,12 @@ export async function POST(req: Request) {
       if (!from) {
         // still return ok, but log a clear error
         console.error("Missing EMAIL_FROM env var (e.g., '531 Workshop <no-reply@yourdomain.com>').");
-        return NextResponse.json({ ok: true, message: "Submitted. Please check your email to confirm." });
+        return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
       }
 
       if (!process.env.RESEND_API_KEY) {
         console.error("Missing RESEND_API_KEY env var.");
-        return NextResponse.json({ ok: true, message: "Submitted. Please check your email to confirm." });
+        return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
       }
 
       // No user-supplied data is interpolated into this email — only the
@@ -350,7 +515,7 @@ If you didn't contact 531 Workshop, you can ignore this email — we won't conta
         ...(replyTo ? { replyTo } : {}),
       });
 
-      return NextResponse.json({ ok: true, message: "Submitted. Please check your email to confirm." });
+      return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
     } catch (err) {
       await client.query("ROLLBACK");
       throw err;
