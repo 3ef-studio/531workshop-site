@@ -73,11 +73,17 @@ runs first and Playwright just starts the server.
   alternative (both containing the confirm URL and the "didn't contact us" line), `replyTo`
   present only when `EMAIL_REPLY_TO` is set (via `vi.stubEnv`), and a malformed `SITE_URL`
   falling back to the request origin rather than producing a broken link; and a dedicated
-  `describe("POST /api/contact — per-recipient confirmation cap")` block (a `stubCapCounts`
-  helper) proving an address at or over the 1/hour or 3/24h limit gets no new lead, no
-  token, and no email — just the normal silent-success response and a
-  `recipient_rate_limited` row in `app.contact_rejections` — while an address under both
-  limits is unaffected.
+  `describe("POST /api/contact — per-recipient confirmation cap")` block (a `stubCap`
+  helper programming the cap counts and the locked lead) proving an address at or over the
+  1/hour or 3/24h limit gets no new lead, no token and no confirmation email; that the
+  submission is merged into the most recent live lead (row locked `FOR UPDATE OF l`) — an
+  unconfirmed lead's message replaced with the old one kept as a revision, a confirmed lead
+  getting a follow-up revision plus one escaped owner email (none within the hour, and a
+  failed send still returning success); that a double-submit is a no-op; and that only a
+  full revision history (5) or no live lead falls back to a `recipient_rate_limited` row —
+  while an address under both limits is unaffected. The merge rules themselves are
+  unit-tested directly in `leadRevisions.test.ts`; `api-contact-verify.test.ts` covers the
+  verify-side lock and the "Earlier version" section.
 - `api-contact-verify.test.ts` — split into the two routes `/api/contact/verify` now
   exposes (`docs/DECISIONS.md`, "Email confirmation moved from a bare `GET`…"):
   **`GET`** is covered as a pure read-only lookup — valid/unexpired token renders the

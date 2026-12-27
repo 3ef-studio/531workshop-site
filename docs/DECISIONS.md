@@ -103,3 +103,26 @@ interruption of something else in progress, and (b) we have concrete evidence th
 closes was already being exploited, not just a theoretical risk. Ported from the same
 lesson applied in the Cosmo project — see `docs/EMAIL_DELIVERABILITY_DESIGN.md`.
 
+### Capped resubmissions merge into the existing lead instead of being dropped
+Until 2026-12-21, a submission over the per-recipient confirmation cap (1/hour, 3/24h) was
+discarded and logged to `app.contact_rejections`, with the usual silent-success response.
+On 2026-12-16 that lost a real customer's correction: her first message was cut off
+mid-word, she resubmitted the full text two minutes later, the cap dropped it, and the
+owner was notified with the truncated version when she confirmed.
+
+The cap exists to limit *email* to an address, not to discard *data*, so it now only does
+the former. A capped submission is merged into the address's most recent live lead
+(`lib/leadRevisions.ts`): before confirmation it replaces the message (earlier versions kept
+in `app.leads.revisions` and shown under the message in the owner's notification); after
+confirmation it's stored as a follow-up and the owner gets a separate "Follow-up from …"
+email, at most one per lead per hour. Past 5 revisions on one lead it falls back to the old
+reject-and-log.
+
+Trade-offs, weighed explicitly: (a) someone who knows a customer's email can now alter that
+customer's *pending* message within its 24h window — accepted because nothing reaches the
+owner until the real customer confirms, and the replaced text is shown to the owner anyway;
+(b) follow-ups on a confirmed lead reach the owner without a fresh confirmation — accepted
+because they only ever go to the owner's own inbox (never a third party), are rate-limited,
+and are labeled as not separately confirmed. The success response is identical on every
+path so it never reveals whether an address has a pending request.
+

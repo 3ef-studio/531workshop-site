@@ -401,3 +401,43 @@ describe("POST /api/contact/verify — email document structure", () => {
     expect(call.text).toContain("New verified inquiry");
   });
 });
+
+describe("POST /api/contact/verify — merged resubmissions (lib/leadRevisions.ts)", () => {
+  it("locks the lead row so a concurrent merge can't slip a change in after the read", async () => {
+    programQuery();
+    await post("validtoken");
+    const leadSelect = h.query.mock.calls.map((c) => String(c[0])).find((s) => /FROM app\.leads/i.test(s));
+    expect(leadSelect).toMatch(/revisions/);
+    expect(leadSelect).toMatch(/FOR UPDATE/);
+  });
+
+  it("shows earlier versions the customer replaced before confirming, newest first, below the current message", async () => {
+    programQuery({
+      leadRow: {
+        ...dbRow,
+        message: "Final version of the request.",
+        revisions: [
+          { kind: "superseded", at: "2026-12-16T19:59:00.000Z", message: "First <draft>", ip: null, userAgent: null },
+          { kind: "superseded", at: "2026-12-16T20:00:00.000Z", message: "Second draft", ip: null, userAgent: null },
+        ],
+      } as Partial<typeof dbRow>,
+    });
+    await post("validtoken");
+    const { html, text } = h.send.mock.calls[0][0];
+
+    expect(html).toContain("Earlier versions");
+    expect(html).toContain("First &lt;draft&gt;");
+    expect(html.indexOf("Final version")).toBeLessThan(html.indexOf("Second draft"));
+    expect(html.indexOf("Second draft")).toBeLessThan(html.indexOf("First &lt;draft&gt;"));
+    expect(text).toContain("Earlier versions (replaced by the customer before confirming):");
+    expect(text).toContain("First <draft>");
+  });
+
+  it("adds no earlier-version section when the lead has no revisions", async () => {
+    programQuery({ leadRow: { ...dbRow, revisions: [] } as Partial<typeof dbRow> });
+    await post("validtoken");
+    const { html, text } = h.send.mock.calls[0][0];
+    expect(html).not.toContain("Earlier version");
+    expect(text).not.toContain("Earlier version");
+  });
+});
