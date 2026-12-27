@@ -19,7 +19,7 @@ _Last reviewed: 2026-09-11. Describes the implementation as written._
 │   ├── gallery/page.tsx                    # Gallery landing: category nav + full mosaic
 │   ├── gallery/[category]/page.tsx         # One category's projects
 │   ├── gallery/[category]/[slug]/page.tsx  # A single project's detail page
-│   ├── gallery1/page.tsx       # unlinked alternate gallery — legacy, out of scope (see debt)
+│   ├── llms.txt/route.ts       # /llms.txt — plain-text summary for AI assistants, built from site data
 │   ├── sitemap.ts              # /sitemap.xml — static routes + product pages + Gallery routes
 │   ├── robots.ts               # /robots.txt — Allow: /, Disallow: /api/, points at the sitemap
 │   ├── shop/page.tsx           # catalog grid
@@ -37,6 +37,7 @@ _Last reviewed: 2026-09-11. Describes the implementation as written._
 │   ├── TestimonialsCarousel.tsx# "use client"
 │   ├── GalleryCard.tsx         # "use client" — image tile; optional `href` makes the whole tile a project link
 │   ├── ProductCard.tsx         # server component; reused for the homepage Shop preview and /shop
+│   ├── JsonLd.tsx              # renders a schema.org JSON-LD <script> (escapes "<")
 │   ├── LeadForm.tsx            # "use client" — UNUSED (posts to non-existent /api/lead)
 │   ├── NewsletterForm.tsx      # "use client" — UNUSED (posts to non-existent /api/subscribe)
 │   ├── ProjectCard.tsx         # UNUSED (links to non-existent /projects/[slug] — unrelated to Gallery projects)
@@ -48,6 +49,7 @@ _Last reviewed: 2026-09-11. Describes the implementation as written._
 │       └── ConfigurableAddToCart.tsx    # "use client" — UNUSED custom variant picker
 ├── lib/
 │   ├── site.ts                 # SITE constants (name, description, url)
+│   ├── seo.ts                  # pageMetadata() + JSON-LD builders (Product, BreadcrumbList, FAQPage)
 │   ├── analytics.ts            # track() → window.plausible (no Plausible script is loaded)
 │   ├── faq-data.ts             # FAQ content
 │   ├── gallery-data.ts         # GALLERY_IMAGES (id/slug/category model), CATEGORIES, lookup helpers
@@ -72,8 +74,8 @@ _Last reviewed: 2026-09-11. Describes the implementation as written._
 ```
 
 `app/gallery2/page.tsx` no longer exists — it was replaced by the `app/gallery/` route tree and
-a permanent redirect (see below). `app/gallery1/page.tsx` is untouched, unlinked legacy content;
-it was explicitly out of scope for the Gallery rebuild and remains its own tracked debt item.
+a permanent redirect (see below). `app/gallery1/page.tsx` (an unlinked legacy gallery
+layout) was removed on 2026-12-27 and also redirects to `/gallery` (see `TECHNICAL_DEBT.md` B4).
 
 ## Important routes
 
@@ -89,7 +91,7 @@ it was explicitly out of scope for the Gallery rebuild and remains its own track
 | `/gallery/[category]` | `app/gallery/[category]/page.tsx` | Server; `notFound()` on an unknown category; `generateMetadata` | `lib/gallery-data.ts` |
 | `/gallery/[category]/[slug]` | `app/gallery/[category]/[slug]/page.tsx` | Server; `notFound()` on unknown category/slug/mismatch; `generateMetadata` | `lib/gallery-data.ts` |
 | `/gallery2` | — (no page) | 308 permanent redirect → `/gallery` (`next.config.ts`) | — |
-| `/gallery1` | `app/gallery1/page.tsx` | Server | `lib/gallery-data.ts` (legacy, unlinked — see debt) |
+| `/gallery1` | — (no page) | 308 permanent redirect → `/gallery` (`next.config.ts`) | — |
 | `/shop` | `app/shop/page.tsx` | Server; `async`, `await getAllProducts()` | `data/products.json` |
 | `/shop/[slug]` | `app/shop/[slug]/page.tsx` | Server; dynamic params (no `generateStaticParams`); `generateMetadata` | `data/products.json` |
 

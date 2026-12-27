@@ -7,6 +7,9 @@ import {
   getCategoryLabel,
   getGalleryItemBySlug,
 } from "@/lib/gallery-data";
+import { getProductBySlug } from "@/lib/products";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata, breadcrumbJsonLd } from "@/lib/seo";
 
 type Params = { category: string; slug: string };
 type PageProps = { params: Promise<Params> };
@@ -20,21 +23,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const label = getCategoryLabel(category);
   const displayTitle = item.title ?? item.alt;
-  const title = displayTitle;
   const description =
     item.description ?? `${displayTitle} — a custom ${label.toLowerCase()} project by 531 Workshop.`;
 
-  return {
-    title,
+  return pageMetadata({
+    // ": Custom Project" keeps project titles distinct from Shop product
+    // titles (several cutting boards appear in both) and says what the page is.
+    title: `${displayTitle}: Custom Project`,
     description,
-    alternates: { canonical: `/gallery/${category}/${slug}` },
-    openGraph: {
-      title,
-      description,
-      type: "article",
-      url: `/gallery/${category}/${slug}`,
-    },
-  };
+    path: `/gallery/${category}/${slug}`,
+    image: item.src,
+    type: "article",
+  });
 }
 
 export default async function GalleryProjectPage({ params }: PageProps) {
@@ -47,9 +47,17 @@ export default async function GalleryProjectPage({ params }: PageProps) {
   const label = getCategoryLabel(category);
   const displayTitle = item.title ?? item.alt;
   const hasFacts = Boolean(item.materials?.length || item.year || item.dimensions);
+  const shopProduct = item.shopProductSlug ? await getProductBySlug(item.shopProductSlug) : undefined;
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12 sm:py-16 space-y-8">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Gallery", path: "/gallery" },
+          { name: label, path: `/gallery/${category}` },
+          { name: displayTitle, path: `/gallery/${category}/${item.slug}` },
+        ])}
+      />
       <nav className="text-sm text-muted-foreground">
         <Link href="/gallery" className="underline-offset-2 hover:underline">
           Gallery
@@ -108,6 +116,21 @@ export default async function GalleryProjectPage({ params }: PageProps) {
               </div>
             ) : null}
           </dl>
+        </section>
+      ) : null}
+
+      {shopProduct ? (
+        <section className="ui-card p-5 sm:p-6">
+          <p className="font-medium">Available in the Shop</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This board is part of our regular range: order the {shopProduct.title} online.
+          </p>
+          <Link
+            href={`/shop/${shopProduct.slug}`}
+            className="ui-btn ui-btn-secondary mt-4 inline-block w-full text-center sm:w-auto"
+          >
+            Buy this board
+          </Link>
         </section>
       ) : null}
 

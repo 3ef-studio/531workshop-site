@@ -7,6 +7,8 @@ import {
   getCategoryLabel,
   getGalleryItemsByCategory,
 } from "@/lib/gallery-data";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata, breadcrumbJsonLd } from "@/lib/seo";
 
 type Params = { category: string };
 type PageProps = { params: Promise<Params> };
@@ -16,15 +18,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!isGalleryCategory(category)) return {};
 
   const label = getCategoryLabel(category);
-  const title = label;
-  const description = `Custom ${label.toLowerCase()} built by 531 Workshop.`;
+  const description = `Custom ${label.toLowerCase()} designed and built by hand by 531 Workshop for clients across Chicagoland. Browse past projects and start your own.`;
 
-  return {
-    title,
+  return pageMetadata({
+    title: label,
     description,
-    alternates: { canonical: `/gallery/${category}` },
-    openGraph: { title, description, type: "website", url: `/gallery/${category}` },
-  };
+    path: `/gallery/${category}`,
+    // The category's first project photo is a better preview than the
+    // site-wide default collage.
+    image: getGalleryItemsByCategory(category)[0]?.src,
+  });
 }
 
 export default async function GalleryCategoryPage({ params }: PageProps) {
@@ -36,6 +39,12 @@ export default async function GalleryCategoryPage({ params }: PageProps) {
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Gallery", path: "/gallery" },
+          { name: label, path: `/gallery/${category}` },
+        ])}
+      />
       <nav className="mb-6 text-sm text-muted-foreground">
         <Link href="/gallery" className="underline-offset-2 hover:underline">
           Gallery

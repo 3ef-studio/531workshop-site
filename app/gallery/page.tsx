@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import Image from "next/image";
 import GalleryCard from "@/components/GalleryCard";
 import { GALLERY_IMAGES, CATEGORIES, getGalleryItemsByCategory } from "@/lib/gallery-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Gallery",
   description: "Custom hardwood furniture crafted for you and your home — browse past projects by category.",
-  alternates: { canonical: "/gallery" },
-};
+  path: "/gallery",
+});
 
 function getMosaicSpan(index: number): string {
   const i = index % 12;

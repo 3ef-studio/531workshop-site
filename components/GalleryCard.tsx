@@ -13,7 +13,7 @@ type Props = {
   fillParent?: boolean;
   /**
    * When provided, the whole tile links to the item's project page.
-   * Omit for a plain, non-interactive tile (e.g. /gallery1).
+   * Omit for a plain, non-interactive tile.
    */
   href?: string;
 };
