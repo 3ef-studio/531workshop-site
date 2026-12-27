@@ -6,6 +6,9 @@ import { getProductBySlug } from "@/lib/products";
 import Link from "next/link";
 import Image from "next/image";
 import ShopifyProductBuyButton from "@/components/shopify/ShopifyProductBuyButton";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata, productJsonLd, breadcrumbJsonLd } from "@/lib/seo";
+import type { Product } from "@/types/product";
 
 type Params = { slug: string };
 type PageProps = { params: Promise<Params> }; // params is a Promise
@@ -26,25 +29,36 @@ function hasVariants(variants: VariantConfig): boolean {
   return Array.isArray(options) && options.length > 0;
 }
 
+/**
+ * Search/social description. A product's `summary` is only its size (e.g.
+ * "8” x 12” x ¾” thick cutting board"), which is too thin on its own, so it is
+ * framed with what every board shares: handmade, hardwood, food-safe finish.
+ */
+function productDescription(product: Product): string {
+  const summary = product.summary?.trim().replace(/[.\s]+$/, "");
+  const lead = summary ? `${product.title}: ${summary}.` : `${product.title}.`;
+  return `${lead} Handmade from hand-selected hardwoods by 531 Workshop in Chicagoland and finished with food-safe oil.`;
+}
+
+function isProductPurchasable(product: Product): boolean {
+  return (
+    product.status === "available" &&
+    typeof product.shopify_product_id === "string" &&
+    product.shopify_product_id.length > 0
+  );
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return {};
 
-  const title = product.title;
-  const description = product.summary ?? "A 531 Workshop product.";
-
-  return {
-    title,
-    description,
-    alternates: { canonical: `/shop/${slug}` },
-    openGraph: {
-      title,
-      description,
-      type: "article",
-      url: `/shop/${slug}`,
-    },
-  };
+  return pageMetadata({
+    title: product.title,
+    description: productDescription(product),
+    path: `/shop/${slug}`,
+    image: product.image_hero ?? product.image_thumb,
+  });
 }
 
 export default async function ProductDetailPage({ params }: PageProps) {
@@ -77,10 +91,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const tiers =
     isRapid && "tiers" in (pricing ?? {}) ? (pricing?.tiers ?? []) : [];
 
-  const isPurchasable =
-    status === "available" &&
-    typeof shopify_product_id === "string" &&
-    shopify_product_id.length > 0;
+  const isPurchasable = isProductPurchasable(product);
 
   const showOptions = hasVariants(variants);
 
@@ -92,6 +103,22 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12 sm:py-16 space-y-8">
+      <JsonLd
+        data={productJsonLd({
+          title,
+          description: productDescription(product),
+          path: `/shop/${slug}`,
+          image: heroSrc,
+          priceDisplay: price_display,
+          purchasable: isPurchasable,
+        })}
+      />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Shop", path: "/shop" },
+          { name: title, path: `/shop/${slug}` },
+        ])}
+      />
       <nav className="text-sm text-muted-foreground">
         <Link href="/shop" className="underline-offset-2 hover:underline">
           Shop

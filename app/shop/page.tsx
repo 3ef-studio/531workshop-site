@@ -1,11 +1,13 @@
 import { getAllProducts, sortProducts } from "@/lib/products";
+import { pageMetadata } from "@/lib/seo";
 import ProductCard from "@/components/ProductCard";
 
-export const metadata = {
-  title: "Products",
-  description: "Products from 531 Workshop.",
-  alternates: { canonical: "/shop" },
-};
+export const metadata = pageMetadata({
+  title: "Handmade Cutting Boards",
+  description:
+    "Handmade hardwood cutting boards from 531 Workshop, including end-grain boards, in walnut, maple, cherry and more. Finished with food-safe oil and made to order in Chicagoland.",
+  path: "/shop",
+});
 
 export default async function ProductsPage() {
   const products = await getAllProducts();

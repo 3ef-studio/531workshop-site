@@ -181,7 +181,8 @@ export default function Hero() {
                 </h1>
 
                 <p className="mt-3 text-sm leading-6 text-white/80 sm:text-base sm:leading-7">
-                  Custom built, designed to last a lifetime.
+                  Custom hardwood furniture and handmade cutting boards for
+                  Chicagoland homes, built to last a lifetime.
                 </p>
 
                 {/* CTAs: compact and side-by-side by default; wrap to a second row

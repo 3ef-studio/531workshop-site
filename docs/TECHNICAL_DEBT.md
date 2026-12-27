@@ -230,9 +230,11 @@ introduced by `/gallery/[category]/[slug]`, despite the name collision), `types/
 `components/CtaTrack.tsx`, and the `pricing: { provider: "rapidapi", tiers }` machinery in
 `types/product.ts` / `ProductCard` / the PDP. None of it is reachable from this site.
 
-### B4. Unused route and CSS — **[Confirmed]**
-`app/gallery1/page.tsx` is a live route with no navigation to it (a design alternative
-left in place, out of scope for the Gallery v2 rebuild). `app/gallery2/page.tsx` (the
+### B4. Unused route and CSS — **[Confirmed; `/gallery1` resolved 2026-12-27]**
+`app/gallery1/page.tsx` was a live, indexable route with no navigation to it (a design
+alternative left in place, out of scope for the Gallery v2 rebuild), with no canonical and
+the homepage's title. **Removed 2026-12-27**; `/gallery1` now permanently redirects to
+`/gallery` (`next.config.ts`, covered by `e2e/seo.spec.ts`). `app/gallery2/page.tsx` (the
 former primary gallery) has since been **deleted** — `/gallery2` now permanently redirects
 to `/gallery` (`next.config.ts`), so it is retired rather than orphaned. `app/theme-a.css`
 and `app/theme-c.css` are never imported (only `theme-b.css` is). `FEATURED_GALLERY_IMAGES`
@@ -396,6 +398,40 @@ isn't possible.
 dead end. Covered by `e2e/seo.spec.ts`. This doesn't force Google to re-index faster on
 its own — see the D4 note about Search Console remaining the recommended (still deferred)
 way to request that directly.
+
+### D9. Social tags, structured data and search copy gaps found in an external audit — **[Resolved 2026-12-27]**
+An external crawl of the live site (2026-12-05) found:
+- Product, gallery category and gallery project pages had **no `og:image`**: each page's
+  own `openGraph` object replaced the root layout's (Next.js merges metadata shallowly),
+  so the default image was dropped. Pages without their own `openGraph` (about, faq,
+  contact, shop, gallery) inherited the homepage's `og:url`, and every page's
+  `twitter:title` was the site name.
+- `/gallery1` live and indexable (see B4).
+- `/shop` titled "Products" with a 27-character description; product descriptions were
+  only dimensions.
+- Three gallery cutting-board projects shared exact titles with Shop products.
+- Only `LocalBusiness` JSON-LD, without `sameAs`/`priceRange`; no `Product`, `FAQPage`
+  or `BreadcrumbList`.
+- `twitter:creator` credited the agency (`@3EF_Studio`); no X account for the business is
+  linked from the site.
+
+**Fix:** `lib/seo.ts` `pageMetadata()` builds every page's title, description, canonical,
+openGraph (with the page's own photo, or the default collage) and twitter tags in one
+place. JSON-LD added via `components/JsonLd.tsx`: `Product` (+ `Offer`/`AggregateOffer`
+from `price_display`, which the owner keeps in step with Shopify by hand; see F3) and
+`BreadcrumbList` on PDPs, `BreadcrumbList` on gallery pages, `FAQPage` on `/faq`, and
+`sameAs` (footer social profiles) + `priceRange: "$$"` on `LocalBusiness`. The
+hand-entered testimonial rating (D3) is deliberately **not** emitted as
+`aggregateRating`. Gallery project titles now end in ": Custom Project", and gallery
+items with an optional `shopProductSlug` show a "Buy this board" link to the PDP. New
+homepage title/description and hero sub-line lead with custom furniture and name
+Chicagoland. Added `/llms.txt` (`app/llms.txt/route.ts`), generated from site data.
+Covered by `test/seo.test.ts` and `e2e/seo.spec.ts`.
+
+**Still open (not code):** `531workshop.com` → `www` redirect is a 307 (temporary), set in
+the Vercel domain settings and should be permanent; the business has little off-site
+presence (no Google Business Profile or directory listings found), which matters more for
+search and AI-assistant visibility than any of the on-site fixes above.
 
 ---
 

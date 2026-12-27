@@ -145,3 +145,89 @@ test.describe("G4 — security headers", () => {
     expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   });
 });
+
+test.describe("Social tags, structured data and llms.txt (2026-12 SEO fixes)", () => {
+  async function meta(page: import("@playwright/test").Page, attr: string, key: string) {
+    const el = page.locator(`meta[${attr}="${key}"]`);
+    return (await el.count()) ? el.first().getAttribute("content") : null;
+  }
+
+  async function jsonLdTypes(page: import("@playwright/test").Page) {
+    const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+    return blocks.map((b) => JSON.parse(b)["@type"] as string);
+  }
+
+  test("product and gallery pages carry their own og:image and twitter title", async ({ page }) => {
+    const cases: Array<[string, string]> = [
+      ["/shop/small-board", "Small-cutting-board"],
+      ["/gallery/tables/live-edge-coffee-table", ".webp"],
+      ["/gallery/tables", ".webp"],
+    ];
+    for (const [route, imageHint] of cases) {
+      await page.goto(route);
+      const og = await meta(page, "property", "og:image");
+      expect(og, `${route} og:image`).toContain(imageHint);
+      const twTitle = await meta(page, "name", "twitter:title");
+      const ogTitle = await meta(page, "property", "og:title");
+      expect(twTitle, `${route} twitter:title`).toBe(ogTitle);
+    }
+  });
+
+  test("interior pages' og:url is their own URL, not the homepage", async ({ page }) => {
+    for (const route of ["/about", "/faq", "/contact", "/shop", "/gallery"]) {
+      await page.goto(route);
+      const url = await meta(page, "property", "og:url");
+      expect(new URL(url!).pathname, route).toBe(route);
+    }
+  });
+
+  test("no agency twitter:creator tag", async ({ page }) => {
+    await page.goto("/");
+    expect(await meta(page, "name", "twitter:creator")).toBeNull();
+  });
+
+  test("structured data: Product + breadcrumbs, FAQPage, LocalBusiness profiles", async ({ page }) => {
+    await page.goto("/shop/large-endgrain-board");
+    expect(await jsonLdTypes(page)).toEqual(
+      expect.arrayContaining(["LocalBusiness", "Product", "BreadcrumbList"])
+    );
+
+    await page.goto("/faq");
+    expect(await jsonLdTypes(page)).toContain("FAQPage");
+
+    await page.goto("/");
+    const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+    const business = blocks.map((b) => JSON.parse(b)).find((d) => d["@type"] === "LocalBusiness");
+    expect(business.sameAs).toEqual(
+      expect.arrayContaining(["https://www.instagram.com/531workshop/"])
+    );
+    expect(business).not.toHaveProperty("aggregateRating");
+  });
+
+  test("gallery project titles are distinct from shop titles, with a link to the shop", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/cutting-boards/large-end-grain-cutting-board");
+    await expect(page).toHaveTitle(/Custom Project/);
+    await expect(page.getByRole("link", { name: "Buy this board" })).toHaveAttribute(
+      "href",
+      "/shop/large-endgrain-board"
+    );
+  });
+
+  test("/gallery1 permanently redirects to /gallery", async ({ request }) => {
+    const res = await request.get("/gallery1", { maxRedirects: 0 });
+    expect([301, 308]).toContain(res.status());
+    expect(res.headers()["location"]).toContain("/gallery");
+  });
+
+  test("/llms.txt describes the business with absolute links", async ({ request }) => {
+    const res = await request.get("/llms.txt");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("text/plain");
+    const body = await res.text();
+    expect(body).toMatch(/^# 531 Workshop/);
+    expect(body).toContain("Chicagoland");
+    expect(body).toContain("http://localhost:3000/shop/small-board");
+  });
+});

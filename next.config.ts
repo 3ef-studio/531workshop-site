@@ -59,6 +59,13 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        // Unlinked draft gallery layout, removed 2026-12; it was still live
+        // and indexable with a duplicate of the homepage's title.
+        source: "/gallery1",
+        destination: "/gallery",
+        permanent: true,
+      },
+      {
         // Legacy product-detail path from an earlier version of the site
         // (e.g. /shop/p/cedar-bar-table) — still indexed by Google, 404s
         // today. No 1:1 mapping exists to current product slugs, so send

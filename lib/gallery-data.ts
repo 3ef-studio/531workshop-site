@@ -70,6 +70,14 @@ export type GalleryImage = {
   featured?: boolean;
 
   /**
+   * Optional: slug of the matching product in data/products.json, when this
+   * project is also sold in the Shop. Adds a "Buy this board" link on the
+   * project page so the gallery and shop pages complement each other in
+   * search results instead of competing.
+   */
+  shopProductSlug?: string;
+
+  /**
    * Optional grouping for filtering and search context.
    * e.g., ["table", "bench", "shelf", "cabinet"]
    */
@@ -356,6 +364,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   {
     id: "cb-endgrain-walnut",
     slug: "large-end-grain-cutting-board",
+    shopProductSlug: "large-endgrain-board",
     category: "cutting-boards",
     src: "/images/projects/Walnut-End-Grain-Cutting-Board.webp",
     alt: "Handmade walnut end-grain cutting board with chamfered edges.",
@@ -368,6 +377,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   {
     id: "cb-juice-groove",
     slug: "large-cutting-board-with-juice-groove",
+    shopProductSlug: "large-board-juice-groove",
     category: "cutting-boards",
     src: "/images/projects/Large-cutting-board-with-juice-groove.webp",
     alt: "Handmade hardwood cutting board with a built-in juice groove.",
@@ -379,6 +389,7 @@ export const GALLERY_IMAGES: GalleryImage[] = [
   {
     id: "cb-round-handle",
     slug: "large-cutting-board-with-round-handle",
+    shopProductSlug: "large-board-round-handle",
     category: "cutting-boards",
     src: "/images/projects/Cutting-board-with-circle-handle.webp",
     alt: "Handmade hardwood cutting board with a round carrying handle.",
